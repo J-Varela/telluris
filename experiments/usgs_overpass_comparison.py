@@ -1,15 +1,11 @@
 import json
-from datetime import UTC, date, datetime, timedelta
-from math import isfinite
+from datetime import UTC, date
 from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import urlopen
 
 from temporal_water_change import AFTER_ID, BBOX, BEFORE_ID
 
 from telluris.catalog import SearchRequest, discover_observations
-
-USGS_URL = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items"
+from telluris.hydrology import MAX_TIME_DIFFERENCE, fetch_nearest
 
 STATION_ID = "USGS-07010000"
 
@@ -17,90 +13,6 @@ SERIES = {
     "gage_height": "7528efb8588d40199723d81b3a2867b5",
     "discharge": "50bec7c48f97417c8b5d749777329d7f",
 }
-
-SEARCH_WINDOW = timedelta(minutes=30)
-MAX_TIME_DIFFERENCE = timedelta(minutes=15)
-
-
-def fetch_nearest(
-    series_id: str,
-    acquired_at: datetime,
-) -> dict:
-    start = acquired_at - SEARCH_WINDOW
-    end = acquired_at + SEARCH_WINDOW
-
-    query = urlencode(
-        {
-            "monitoring_location_id": STATION_ID,
-            "time_series_id": series_id,
-            "time": f"{start.isoformat()}/{end.isoformat()}",
-            "limit": 100,
-            "f": "json",
-        }
-    )
-
-    url = f"{USGS_URL}?{query}"
-
-    with urlopen(url, timeout=30) as response:
-        payload = json.loads(response.read())
-
-    if any(link.get("rel") == "next" for link in payload.get("links", [])):
-        raise RuntimeError("USGS response requires pagination")
-
-    candidates = []
-
-    for feature in payload["features"]:
-        properties = feature["properties"]
-
-        if (
-            properties["time_series_id"] != series_id
-            or properties["monitoring_location_id"] != STATION_ID
-        ):
-            raise RuntimeError("Unexpected USGS time series")
-
-        if properties["value"] is None:
-            continue
-
-        value = float(properties["value"])
-
-        if not isfinite(value):
-            continue
-
-        observed_at = datetime.fromisoformat(properties["time"])
-
-        if observed_at.tzinfo is None:
-            raise RuntimeError("USGS timestamp has no time zone")
-
-        observed_at = observed_at.astimezone(UTC)
-
-        difference = abs(observed_at - acquired_at)
-
-        if difference > MAX_TIME_DIFFERENCE:
-            continue
-
-        candidates.append(
-            {
-                "time_series_id": series_id,
-                "observed_at": observed_at.isoformat(),
-                "value": value,
-                "unit": properties["unit_of_measure"],
-                "approval_status": properties.get("approval_status"),
-                "qualifier": properties.get("qualifier"),
-                "time_difference_seconds": (difference.total_seconds()),
-                "source_url": url,
-            }
-        )
-
-    if not candidates:
-        raise RuntimeError(f"No valid nearby measurements for {series_id}")
-
-    return min(
-        candidates,
-        key=lambda candidate: (
-            candidate["time_difference_seconds"],
-            candidate["observed_at"],
-        ),
-    )
 
 
 def main() -> None:
@@ -137,6 +49,7 @@ def main() -> None:
             measurement = fetch_nearest(
                 series_id,
                 acquired_at,
+                station_id=STATION_ID,
             )
 
             measurements[name] = measurement
