@@ -43,9 +43,7 @@ def main() -> None:
         "model": "qwen3:4b",
         "status": result.selection.status,
         "selected_observation": (
-            result.selection.selected.item_id
-            if result.selection.selected
-            else None
+            result.selection.selected.item_id if result.selection.selected else None
         ),
         "calibration_status": "unverified",
         "ndwi_threshold": 0.0,
@@ -53,10 +51,7 @@ def main() -> None:
         "shape": result.shape,
         "sources": result.sources,
         "stac_metadata": result.stac_metadata,
-        "analyses": [
-            asdict(summary)
-            for summary in result.summaries
-        ],
+        "analyses": [asdict(summary) for summary in result.summaries],
         "decision_trace": [
             {
                 "search_limit": step.search_limit,
