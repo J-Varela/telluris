@@ -99,6 +99,8 @@ def load_scene_bands(
         "earthsearch:boa_offset_applied"
     )
 
+    metadata["processing_baseline"] = item.properties.get("s2:processing_baseline")
+
     return SceneBands(
         green=bands["green"],
         nir=bands["nir"],
