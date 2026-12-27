@@ -55,6 +55,14 @@ surface water area.
 
 They do not independently establish the correct calibration.
 
+![Sentinel-2 surface water calibration sensitivity study](docs/figures/ndwi_calibration_study.png)
+
+*Figure 1. Mississippi River surface water classification, May 27, 2024.
+Differences in estimated water area reflect alternative calibration
+and pixel eligibility assumptions applied to the same acquisition,
+not physical changes in river extent. Contains modified Copernicus
+Sentinel data 2024.*
+
 See [Experiment 001](docs/experiments/001-ndwi-calibration.md)
 for the methodology and limitations.
 
@@ -111,6 +119,10 @@ Check code quality:
 
 Telluris is under active development and is not intended
 as an operational environmental monitoring system.
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 ## Author
 
