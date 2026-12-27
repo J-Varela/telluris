@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from telluris!")
+"""Telluris: Earth observation and geospatial scientific computing."""
